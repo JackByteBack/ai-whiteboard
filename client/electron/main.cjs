@@ -5,7 +5,7 @@
  * so BrowserRouter works and the app has a real http://localhost origin, which
  * the API's CORS list and Neon Auth can trust.
  */
-const { app, BrowserWindow, shell } = require('electron')
+const { app, BrowserWindow, Menu, shell } = require('electron')
 const fs = require('node:fs')
 const http = require('node:http')
 const path = require('node:path')
@@ -43,6 +43,37 @@ function startServer() {
 }
 
 let appUrl = ''
+let mainWindow = null
+
+const REPO = 'https://github.com/JackByteBack/ai-whiteboard'
+
+function buildMenu() {
+  const isMac = process.platform === 'darwin'
+  const template = [
+    ...(isMac ? [{ role: 'appMenu' }] : []),
+    { role: 'fileMenu' },
+    { role: 'editMenu' },
+    { role: 'viewMenu' },
+    {
+      label: 'Go',
+      submenu: [
+        { label: 'Back', accelerator: 'CmdOrCtrl+[', click: () => mainWindow?.webContents.navigationHistory.goBack() },
+        { label: 'Forward', accelerator: 'CmdOrCtrl+]', click: () => mainWindow?.webContents.navigationHistory.goForward() },
+        { type: 'separator' },
+        { label: 'Home', accelerator: 'CmdOrCtrl+Shift+H', click: () => mainWindow?.loadURL(appUrl) },
+      ],
+    },
+    { role: 'windowMenu' },
+    {
+      role: 'help',
+      submenu: [
+        { label: 'Documentation', click: () => shell.openExternal(`${REPO}#readme`) },
+        { label: 'Report an Issue', click: () => shell.openExternal(`${REPO}/issues`) },
+      ],
+    },
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
 
 function createWindow() {
   const window = new BrowserWindow({
@@ -50,7 +81,7 @@ function createWindow() {
     height: 800,
     minWidth: 720,
     minHeight: 660,
-    autoHideMenuBar: true,
+    autoHideMenuBar: false,
     backgroundColor: '#ffffff',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   })
@@ -69,6 +100,10 @@ function createWindow() {
   })
 
   window.loadURL(appUrl)
+  mainWindow = window
+  window.on('closed', () => {
+    if (mainWindow === window) mainWindow = null
+  })
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -93,6 +128,7 @@ if (!app.requestSingleInstanceLock()) {
       app.quit()
       return
     }
+    buildMenu()
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()

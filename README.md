@@ -229,6 +229,22 @@ VITE_NEON_AUTH_URL=https://<your-auth>.neon.tech
 | Android | `npm run android:sync && npm run android:open`, then Run | Android Studio | APK |
 | Try desktop locally | `npm run desktop` | | |
 
+### Desktop menu bar
+
+The Electron window has a native application menu (macOS menu bar, Windows title-bar menu; it is always visible, not hidden behind Alt):
+
+| Menu | Contents |
+|---|---|
+| App (macOS only) | About, Services, Hide, Quit |
+| File | Close Window, Quit (Windows/Linux) |
+| Edit | Undo, Redo, Cut, Copy, Paste, Select All |
+| View | Reload, Force Reload, DevTools, Actual Size, Zoom In/Out, Full Screen |
+| Go | Back (`Cmd/Ctrl+[`), Forward (`Cmd/Ctrl+]`), Home (`Cmd/Ctrl+Shift+H`, returns to the app root) |
+| Window | Minimize, Zoom, Bring All to Front |
+| Help | Documentation (opens this README), Report an Issue |
+
+Everything is built from Electron's standard menu roles in `client/electron/main.cjs` (`buildMenu()`), so shortcuts behave like a normal desktop app. Android has no OS menu bar — the in-app bottom toolbar (tools, style, delete) is the equivalent there.
+
 ### Or build in GitHub Actions
 
 Add `VITE_API_URL`, `VITE_SOCKET_URL`, `VITE_NEON_AUTH_URL` as repository **variables**, then run **Actions → Build apps**. Download the three artifacts from the run.
