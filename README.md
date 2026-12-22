@@ -247,7 +247,12 @@ Everything is built from Electron's standard menu roles in `client/electron/main
 
 ### Or build in GitHub Actions
 
-Add `VITE_API_URL`, `VITE_SOCKET_URL`, `VITE_NEON_AUTH_URL` as repository **variables**, then run **Actions → Build apps**. Download the three artifacts from the run.
+Add `VITE_API_URL`, `VITE_SOCKET_URL`, `VITE_NEON_AUTH_URL` as repository **variables** (Settings → Secrets and variables → Actions → **Variables**), then either:
+
+- **Actions → Build apps → Run workflow** — the `.dmg`, `.exe` and `.apk` appear as downloadable artifacts on the run (kept for 90 days), or
+- **push a version tag** (`git tag v1.0.0 && git push origin v1.0.0`) — the same builds are attached to a **GitHub Release**, and download directly from the repo's Releases page.
+
+Without the three variables the workflow stops at its first step ("Check build variables"); they are compiled into the app, so there is nothing to build until your server is deployed.
 
 ### Limits
 
