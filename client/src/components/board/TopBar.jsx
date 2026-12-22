@@ -129,6 +129,11 @@ export default function TopBar({
     <header
       ref={barRef}
       className="glass absolute inset-x-0 top-0 z-40 flex items-center justify-between border-b border-line px-3 py-2"
+      style={{
+        paddingTop: 'max(0.5rem, env(safe-area-inset-top))',
+        paddingLeft: 'max(0.75rem, env(safe-area-inset-left))',
+        paddingRight: 'max(0.75rem, env(safe-area-inset-right))',
+      }}
     >
       {/* ------------------------------------------------------------ left */}
       <div className="flex min-w-0 items-center gap-1.5">
@@ -195,9 +200,9 @@ export default function TopBar({
       </div>
 
       {/* ----------------------------------------------------------- right */}
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         {/* presence */}
-        <div className="mr-1 flex items-center -space-x-2">
+        <div className="mr-1 hidden items-center -space-x-2 sm:flex">
           {viewers.slice(0, 4).map((viewer, index) => (
             <div
               key={viewerKey(viewer, index)}
@@ -319,7 +324,7 @@ export default function TopBar({
         </div>
 
         {/* zoom */}
-        <div className="flex items-center gap-0.5 rounded-full border border-line bg-surface px-1 py-1">
+        <div className="hidden items-center gap-0.5 rounded-full border border-line bg-surface px-1 py-1 sm:flex">
           <button
             type="button"
             aria-label="Zoom out"
@@ -349,9 +354,9 @@ export default function TopBar({
         </div>
 
         {editable && (
-          <Button variant="soft" size="sm" onClick={onAI}>
+          <Button variant="soft" size="sm" aria-label="AI assistant" onClick={onAI}>
             <Sparkles className="h-4 w-4" />
-            AI
+            <span className="max-sm:hidden">AI</span>
           </Button>
         )}
 
@@ -360,13 +365,14 @@ export default function TopBar({
           <Button
             variant="secondary"
             size="sm"
+            aria-label="Export"
             onClick={() => setMenu((value) => (value === 'export' ? null : 'export'))}
           >
             <Download className="h-4 w-4" />
-            Export
+            <span className="max-sm:hidden">Export</span>
             <ChevronDown
               className={cn(
-                'h-3.5 w-3.5 transition-transform',
+                'h-3.5 w-3.5 transition-transform max-sm:hidden',
                 menu === 'export' && 'rotate-180',
               )}
             />
@@ -407,9 +413,9 @@ export default function TopBar({
         </div>
 
         {role === 'owner' && (
-          <Button size="sm" onClick={onShare}>
+          <Button size="sm" aria-label="Share" onClick={onShare}>
             <Share2 className="h-4 w-4" />
-            Share
+            <span className="max-sm:hidden">Share</span>
           </Button>
         )}
       </div>

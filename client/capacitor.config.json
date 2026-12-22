@@ -1,0 +1,8 @@
+{
+  "appId": "com.jackbyteback.aiwhiteboard",
+  "appName": "AI Whiteboard",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http"
+  }
+}

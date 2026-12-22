@@ -67,6 +67,8 @@ const isTypingTarget = (target) =>
     target.tagName === 'A' ||
     target.isContentEditable)
 
+const nowMs = () => performance.now()
+
 const newId = () =>
   typeof crypto !== 'undefined' && crypto.randomUUID
     ? crypto.randomUUID()
@@ -306,6 +308,11 @@ export default function Canvas({
   const editingRef = useRef(editingId)
   const cursorAtRef = useRef(0)
   const liveAtRef = useRef(0)
+  // touch bookkeeping: active fingers, last tap (for double-tap), and the
+  // time a synthesized double-tap fired (so the native dblclick is ignored)
+  const pointersRef = useRef(new Map())
+  const lastTapRef = useRef({ t: 0, x: 0, y: 0 })
+  const syntheticDblAtRef = useRef(0)
 
   const [spaceDown, setSpaceDown] = useState(false)
   const [panning, setPanning] = useState(false)
@@ -509,6 +516,48 @@ export default function Canvas({
     setDraft({ kind: 'marquee', x: point.x, y: point.y, w: 0, h: 0 })
   }
 
+  /** Two fingers down: abandon whatever one finger was doing and start a pinch. */
+  const beginPinch = () => {
+    const current = gestureRef.current
+    if (current && TRANSFORM_KINDS.has(current.kind)) {
+      // put the half-dragged elements back where they started
+      const original = new Map(current.snapshot.map((item) => [item.id, item.data]))
+      updateElements(
+        elementsRef.current.map((el) =>
+          original.has(el.id) ? { ...el, data: original.get(el.id) } : el,
+        ),
+      )
+      for (const item of current.snapshot) {
+        emitLive?.({ id: item.id, type: item.type, data: item.data })
+      }
+    }
+    setDraft(null)
+
+    const [a, b] = [...pointersRef.current.values()]
+    gestureRef.current = {
+      kind: 'pinch',
+      dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+      mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      camera: { ...camera },
+    }
+  }
+
+  const pinchMove = (gesture) => {
+    const [a, b] = [...pointersRef.current.values()]
+    const node = svgRef.current
+    if (!a || !b || !node) return
+    const rect = node.getBoundingClientRect()
+    const start = gesture.camera
+    const startZoom = start.zoom || 1
+    const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1
+    const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, (startZoom * dist) / gesture.dist))
+    const wx = (gesture.mid.x - rect.left - start.x) / startZoom
+    const wy = (gesture.mid.y - rect.top - start.y) / startZoom
+    const midX = (a.x + b.x) / 2 - rect.left
+    const midY = (a.y + b.y) / 2 - rect.top
+    setCamera({ ...start, zoom, x: midX - wx * zoom, y: midY - wy * zoom })
+  }
+
   /* ---------------------------------------------------------- pointer ---- */
 
   const onPointerDown = (event) => {
@@ -519,6 +568,20 @@ export default function Canvas({
       node.setPointerCapture(event.pointerId)
     } catch {
       // pointer capture is best-effort (e.g. synthetic events in tests)
+    }
+
+    if (event.pointerType === 'touch') {
+      pointersRef.current.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+        sx: event.clientX,
+        sy: event.clientY,
+      })
+      if (pointersRef.current.size === 2) {
+        beginPinch()
+        return
+      }
+      if (pointersRef.current.size > 2) return
     }
 
     const point = worldPoint(event)
@@ -623,6 +686,18 @@ export default function Canvas({
   }
 
   const onPointerMove = (event) => {
+    if (event.pointerType === 'touch') {
+      const finger = pointersRef.current.get(event.pointerId)
+      if (finger) {
+        finger.x = event.clientX
+        finger.y = event.clientY
+      }
+      if (gestureRef.current?.kind === 'pinch') {
+        pinchMove(gestureRef.current)
+        return
+      }
+    }
+
     const point = worldPoint(event)
     maybeEmitCursor(point)
 
@@ -790,6 +865,28 @@ export default function Canvas({
   }
 
   const onPointerUp = (event) => {
+    let tapped = false
+    if (event.pointerType === 'touch') {
+      const finger = pointersRef.current.get(event.pointerId)
+      pointersRef.current.delete(event.pointerId)
+
+      if (gestureRef.current?.kind === 'pinch') {
+        // swallow the rest of the gesture until every finger is up
+        gestureRef.current = pointersRef.current.size ? { kind: 'idle' } : null
+        try {
+          svgRef.current?.releasePointerCapture(event.pointerId)
+        } catch {
+          // ignore
+        }
+        return
+      }
+
+      if (event.type === 'pointerup' && finger) {
+        const moved = Math.hypot(event.clientX - finger.sx, event.clientY - finger.sy)
+        tapped = moved < 10
+      }
+    }
+
     const gesture = gestureRef.current
     gestureRef.current = null
     setPanning(false)
@@ -853,9 +950,30 @@ export default function Canvas({
     }
 
     setDraft(null)
+
+    // Touch screens: synthesize double-tap -> "edit this element".
+    if (tapped) {
+      const now = nowMs()
+      const last = lastTapRef.current
+      if (now - last.t < 320 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 24) {
+        lastTapRef.current = { t: 0, x: 0, y: 0 }
+        syntheticDblAtRef.current = now
+        // open after the browser's emulated mouse events, which would otherwise
+        // blur (and so immediately commit) the new editor
+        const { clientX, clientY, target } = event
+        setTimeout(() => openEditorAt({ clientX, clientY, target }), 60)
+      } else {
+        lastTapRef.current = { t: now, x: event.clientX, y: event.clientY }
+      }
+    }
   }
 
   const onDoubleClick = (event) => {
+    if (nowMs() - syntheticDblAtRef.current < 600) return // already handled as a double-tap
+    openEditorAt(event)
+  }
+
+  const openEditorAt = (event) => {
     if (!canEdit) return
     if (event.target?.dataset?.overlay) return // selection handles aren't elements
     const point = worldPoint(event)

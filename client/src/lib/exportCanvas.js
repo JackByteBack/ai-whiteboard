@@ -5,6 +5,7 @@
  * Pipeline: inlineImages -> buildSvgString -> (.svg download | draw at N x).
  */
 
+import { Capacitor } from '@capacitor/core'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import {
@@ -345,7 +346,33 @@ export async function inlineImages(elements) {
   )
 }
 
-function downloadBlob(blob, filename) {
+/** Android WebViews can't download blob: URLs — save the file and share it. */
+async function shareNative(blob, filename) {
+  const [{ Filesystem, Directory }, { Share }] = await Promise.all([
+    import('@capacitor/filesystem'),
+    import('@capacitor/share'),
+  ])
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = () => reject(new Error('Could not read the export'))
+    reader.readAsDataURL(blob)
+  })
+  const { uri } = await Filesystem.writeFile({
+    path: filename,
+    data: dataUrl.slice(dataUrl.indexOf(',') + 1),
+    directory: Directory.Cache,
+  })
+  try {
+    await Share.share({ title: filename, files: [uri] })
+  } catch (error) {
+    if (!/cancel/i.test(error?.message || '')) throw error
+  }
+}
+
+async function downloadBlob(blob, filename) {
+  if (Capacitor.isNativePlatform()) return shareNative(blob, filename)
+
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
@@ -360,7 +387,7 @@ function downloadBlob(blob, filename) {
 export async function exportSVG(elements, name = 'whiteboard') {
   const inlined = await inlineImages(elements)
   const svg = buildSvgString(inlined)
-  downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), `${name}.svg`)
+  await downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), `${name}.svg`)
   return svg
 }
 
@@ -394,7 +421,7 @@ export async function exportPNG(elements, name = 'whiteboard', scale = 2) {
     const png = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
     if (!png) throw new Error('Could not encode the PNG')
 
-    downloadBlob(png, `${name}.png`)
+    await downloadBlob(png, `${name}.png`)
     return png
   } finally {
     URL.revokeObjectURL(url)

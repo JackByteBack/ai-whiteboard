@@ -197,6 +197,50 @@ Open `http://localhost:5173`, sign up, create a board from the dashboard, share 
 
 ---
 
+## Desktop and Android apps
+
+The same React client is packaged with **Electron** (macOS, Windows) and **Capacitor** (Android). The apps are clients only: the server must be deployed somewhere public over HTTPS.
+
+### 1. Server settings
+
+Allow the app origins (comma-separated, alongside your web origin):
+
+```ini
+CLIENT_URL=https://your-web-app.example,http://localhost,http://localhost:47321
+PUBLIC_URL=https://your-api.example
+```
+
+`http://localhost` is the Android app, `http://localhost:47321` the desktop app. Neon Auth trusts `localhost` origins by default; if you turned that off, add them back.
+
+### 2. Build
+
+Put your deployed URLs in `client/.env.production.local` (compiled into the app):
+
+```ini
+VITE_API_URL=https://your-api.example/api
+VITE_SOCKET_URL=https://your-api.example
+VITE_NEON_AUTH_URL=https://<your-auth>.neon.tech
+```
+
+| Target | Command (in `client/`) | Needs | Output |
+|---|---|---|---|
+| macOS | `npm run dist:mac` | a Mac | `release/*.dmg` |
+| Windows | `npm run dist:win` | Windows | `release/*.exe` |
+| Android | `npm run android:sync && npm run android:open`, then Run | Android Studio | APK |
+| Try desktop locally | `npm run desktop` | | |
+
+### Or build in GitHub Actions
+
+Add `VITE_API_URL`, `VITE_SOCKET_URL`, `VITE_NEON_AUTH_URL` as repository **variables**, then run **Actions → Build apps**. Download the three artifacts from the run.
+
+### Limits
+
+- Builds are unsigned. macOS needs right-click → Open (or System Settings → Privacy & Security → Open Anyway); Windows SmartScreen needs "More info → Run anyway". The Android APK is a debug build for sideloading, not for the Play Store.
+- Use email/password sign-in. Social (OAuth) sign-in would need a deep-link flow that isn't set up.
+- The apps need an internet connection.
+
+---
+
 ## Project layout
 
 ```

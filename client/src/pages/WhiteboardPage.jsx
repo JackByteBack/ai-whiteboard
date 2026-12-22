@@ -287,7 +287,7 @@ function BoardView({ boardId }) {
   const handleExportPNG = async () => {
     try {
       await exportPNG(elements, slug(board?.title))
-      toast.success('PNG downloaded')
+      toast.success('PNG exported')
     } catch (err) {
       report('PNG export failed')(err)
     }
@@ -296,7 +296,7 @@ function BoardView({ boardId }) {
   const handleExportSVG = async () => {
     try {
       await exportSVG(elements, slug(board?.title))
-      toast.success('SVG downloaded')
+      toast.success('SVG exported')
     } catch (err) {
       report('SVG export failed')(err)
     }
@@ -637,6 +637,8 @@ function BoardView({ boardId }) {
         onInsertImage={() => fileRef.current?.click()}
         onInsertChart={insertChart}
         onInsertEmoji={() => setEmojiOpen(true)}
+        onDelete={deleteSelection}
+        canDelete={canEdit && selectedIds.length > 0}
       />
 
       {canEdit && (

@@ -19,6 +19,7 @@ import {
   Smile,
   Square,
   StickyNote,
+  Trash2,
   Type,
 } from 'lucide-react'
 import { TOOLS } from '../../lib/canvas'
@@ -48,10 +49,10 @@ const CHARTS = [
 ]
 
 const BUTTON =
-  'group relative grid h-10 w-10 cursor-pointer place-items-center rounded-xl transition-colors focus-ring disabled:pointer-events-none disabled:opacity-40'
+  'group relative grid h-10 w-10 shrink-0 [@media(max-height:920px)]:h-8 [@media(max-height:920px)]:w-8 cursor-pointer place-items-center rounded-xl transition-colors focus-ring disabled:pointer-events-none disabled:opacity-40'
 
 function Divider() {
-  return <div className="my-1 h-px w-full bg-line" />
+  return <div className="my-1 h-px w-full bg-line compact:mx-1 compact:my-0 compact:h-auto compact:w-px compact:shrink-0 compact:self-stretch" />
 }
 
 /** Floating vertical tool rail on the left edge of the canvas. */
@@ -62,6 +63,8 @@ export default function Toolbar({
   onInsertImage,
   onInsertChart,
   onInsertEmoji,
+  onDelete,
+  canDelete = false,
 }) {
   const [chartOpen, setChartOpen] = useState(false)
   const railRef = useRef(null)
@@ -104,7 +107,7 @@ export default function Toolbar({
         )}
       >
         <Icon className="h-[18px] w-[18px]" />
-        <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-[var(--shadow-soft)] transition-opacity group-hover:opacity-100">
+        <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 compact:hidden -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-[var(--shadow-soft)] transition-opacity group-hover:opacity-100">
           {item.label}
           <kbd className="ml-1.5 rounded bg-white/15 px-1 py-px font-sans text-[10px]">
             {item.key}
@@ -117,9 +120,9 @@ export default function Toolbar({
   return (
     <div
       ref={railRef}
-      className="absolute left-4 top-1/2 z-30 -translate-y-1/2"
+      className="absolute z-30 compact:inset-x-2 compact:bottom-[max(0.5rem,env(safe-area-inset-bottom))] roomy:left-4 roomy:top-1/2 roomy:-translate-y-1/2"
     >
-      <div className="card flex flex-col gap-1 rounded-2xl p-1.5">
+      <div className="card flex gap-1 rounded-2xl p-1.5 compact:overflow-x-auto roomy:flex-col">
         {TOOLS_LIST.slice(0, 2).map(renderTool)}
         <Divider />
         {TOOLS_LIST.slice(2, 6).map(renderTool)}
@@ -153,7 +156,7 @@ export default function Toolbar({
           <ImageIcon className="h-[18px] w-[18px]" />
         </button>
 
-        <div className="relative">
+        <div className="relative shrink-0">
           <button
             type="button"
             title="Chart"
@@ -167,15 +170,32 @@ export default function Toolbar({
             <BarChart3 className="h-[18px] w-[18px]" />
           </button>
 
-          <AnimatePresence>
+        </div>
+
+        <Divider />
+
+        <button
+          type="button"
+          title="Delete selection · Del"
+          aria-label="Delete selection"
+          disabled={disabled || !canDelete}
+          onClick={onDelete}
+          className={cn(BUTTON, 'text-muted hover:bg-danger/10 hover:text-danger')}
+        >
+          <Trash2 className="h-[18px] w-[18px]" />
+        </button>
+      </div>
+
+      {/* rendered outside the (scrollable) rail so it is never clipped */}
+      <AnimatePresence>
             {chartOpen && (
               <motion.div
                 role="menu"
-                initial={{ opacity: 0, x: -6, scale: 0.97 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -6, scale: 0.97 }}
+                initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 6, scale: 0.97 }}
                 transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                className="card absolute left-full top-1/2 z-50 ml-2 w-36 -translate-y-1/2 rounded-2xl p-1.5 shadow-[var(--shadow-lift)]"
+                className="card absolute z-50 w-36 rounded-2xl p-1.5 shadow-[var(--shadow-lift)] compact:bottom-full compact:right-0 compact:mb-2 roomy:bottom-0 roomy:left-full roomy:ml-2"
               >
                 {CHARTS.map(({ id, label, Icon }) => (
                   <button
@@ -194,9 +214,7 @@ export default function Toolbar({
                 ))}
               </motion.div>
             )}
-          </AnimatePresence>
-        </div>
-      </div>
+      </AnimatePresence>
     </div>
   )
 }
