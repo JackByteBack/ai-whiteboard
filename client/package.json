@@ -69,9 +69,11 @@
           ]
         }
       ],
-      "category": "public.app-category.productivity"
+      "category": "public.app-category.productivity",
+      "artifactName": "AI-Whiteboard-mac-${arch}.${ext}"
     },
     "win": {
+      "artifactName": "AI-Whiteboard-Setup.${ext}",
       "target": [
         {
           "target": "nsis",

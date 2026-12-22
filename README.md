@@ -13,17 +13,18 @@ server/   REST API + Socket.IO — Postgres persistence, auth, Gemini, uploads
 
 ## Download and install
 
-The apps are published on the **[Releases page](https://github.com/JackByteBack/ai-whiteboard/releases/latest)** — open it from the right-hand sidebar of the repository (**Releases**).
+The apps are published on the **[Releases page](https://github.com/JackByteBack/ai-whiteboard/releases/latest)** — open it from the right-hand sidebar of the repository (**Releases**). The links below always download from the latest release:
 
-| Device | File | Install |
+| Device | Download | Install |
 |---|---|---|
-| **macOS** | `AI Whiteboard-<version>.dmg` | Open the `.dmg`, drag **AI Whiteboard** into **Applications**. The build is unsigned, so the first time **right-click the app → Open → Open**, or go to System Settings → Privacy & Security → Open Anyway. |
-| **Windows** | `AI Whiteboard Setup <version>.exe` | Double-click it. If SmartScreen appears choose **More info → Run anyway**. Follow the installer; it lets you pick the folder. |
-| **Android** | `app-debug.apk` | Open the file on the phone (or copy it over). Allow **Install unknown apps** for the app you are opening it from, then tap **Install**. It is a debug APK for sideloading, not for the Play Store. |
+| **macOS** (Apple Silicon) | [`AI-Whiteboard-mac-arm64.dmg`](https://github.com/JackByteBack/ai-whiteboard/releases/latest/download/AI-Whiteboard-mac-arm64.dmg) | Open the `.dmg`, drag **AI Whiteboard** into **Applications**. The build is unsigned, so the first time **right-click the app → Open → Open**, or go to System Settings → Privacy & Security → Open Anyway. |
+| **macOS** (Intel) | [`AI-Whiteboard-mac-x64.dmg`](https://github.com/JackByteBack/ai-whiteboard/releases/latest/download/AI-Whiteboard-mac-x64.dmg) | Same as above. |
+| **Windows** | [`AI-Whiteboard-Setup.exe`](https://github.com/JackByteBack/ai-whiteboard/releases/latest/download/AI-Whiteboard-Setup.exe) | Double-click it. If SmartScreen appears choose **More info → Run anyway**. Follow the installer; it lets you pick the folder. |
+| **Android** | [`ai-whiteboard-android.apk`](https://github.com/JackByteBack/ai-whiteboard/releases/latest/download/ai-whiteboard-android.apk) | Open the file on the phone (or copy it over). Allow **Install unknown apps** for the app you are opening it from, then tap **Install**. It is a debug APK for sideloading, not for the Play Store. |
 
 After installing, sign in with **email and password** — Google/social sign-in is not wired up in the apps yet. The apps talk to the deployed server, so they need an internet connection and must be built with your server URLs (see [Desktop and Android apps](#desktop-and-android-apps)); the web version is the same app at your deployed site.
 
-> No files under Releases yet? The workflow has not been run with the three `VITE_*` repository variables — see [Or build in GitHub Actions](#or-build-in-github-actions).
+> No files under Releases yet? Open **Actions → Build apps → Run workflow** (or push a `v*` tag). If it stops at "Check build variables", add the three `VITE_*` repository variables — see [Or build in GitHub Actions](#or-build-in-github-actions).
 
 ---
 
@@ -273,8 +274,10 @@ Everything is built from Electron's standard menu roles in `client/electron/main
 
 Add `VITE_API_URL`, `VITE_SOCKET_URL`, `VITE_NEON_AUTH_URL` as repository **variables** (Settings → Secrets and variables → Actions → **Variables**), then either:
 
-- **Actions → Build apps → Run workflow** — the `.dmg`, `.exe` and `.apk` appear as downloadable artifacts on the run (kept for 90 days), or
-- **push a version tag** (`git tag v1.0.0 && git push origin v1.0.0`) — the same builds are attached to a **GitHub Release**, and download directly from the repo's Releases page.
+- **Actions → Build apps → Run workflow** — publishes a **GitHub Release** tagged `v<version>` from `client/package.json` (for example `v1.0.0`) with the `.dmg`, `.exe` and `.apk` attached, and lists them on the Release page, or
+- **push a version tag** (`git tag v1.0.0 && git push origin v1.0.0`) — publishes a Release under that tag with the same builds.
+
+Both ways also keep the builds as downloadable workflow artifacts for 90 days. Direct links in [Download and install](#download-and-install) point at the latest release, so they keep working for every later version.
 
 Without the three variables the workflow stops at its first step ("Check build variables"); they are compiled into the app, so there is nothing to build until your server is deployed.
 
