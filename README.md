@@ -11,6 +11,30 @@ server/   REST API + Socket.IO — Postgres persistence, auth, Gemini, uploads
 
 ---
 
+## Download and install
+
+The apps are published on the **[Releases page](https://github.com/JackByteBack/ai-whiteboard/releases/latest)** — open it from the right-hand sidebar of the repository (**Releases**).
+
+| Device | File | Install |
+|---|---|---|
+| **macOS** | `AI Whiteboard-<version>.dmg` | Open the `.dmg`, drag **AI Whiteboard** into **Applications**. The build is unsigned, so the first time **right-click the app → Open → Open**, or go to System Settings → Privacy & Security → Open Anyway. |
+| **Windows** | `AI Whiteboard Setup <version>.exe` | Double-click it. If SmartScreen appears choose **More info → Run anyway**. Follow the installer; it lets you pick the folder. |
+| **Android** | `app-debug.apk` | Open the file on the phone (or copy it over). Allow **Install unknown apps** for the app you are opening it from, then tap **Install**. It is a debug APK for sideloading, not for the Play Store. |
+
+After installing, sign in with **email and password** — Google/social sign-in is not wired up in the apps yet. The apps talk to the deployed server, so they need an internet connection and must be built with your server URLs (see [Desktop and Android apps](#desktop-and-android-apps)); the web version is the same app at your deployed site.
+
+> No files under Releases yet? The workflow has not been run with the three `VITE_*` repository variables — see [Or build in GitHub Actions](#or-build-in-github-actions).
+
+---
+
+## Screenshots
+
+| Landing | Features | Sign in |
+|---|---|---|
+| ![Landing](docs/screenshots/landing.png) | ![Features](docs/screenshots/features.png) | ![Sign in](docs/screenshots/login.png) |
+
+---
+
 ## How it works
 
 ### The core loop
